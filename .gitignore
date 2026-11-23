@@ -1,0 +1,30 @@
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+wheels/
+
+# Virtual environments
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Allow an example environment file
+!.env.example
+
+# Database and vector storage
+*.db
+data/chroma_db/
+chroma_db/
+
+# Testing
+.pytest_cache/
+
+# IDE settings
+.idea/
+.vscode/
