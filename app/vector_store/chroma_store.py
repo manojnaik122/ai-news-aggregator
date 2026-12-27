@@ -1,10 +1,12 @@
 
 from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
+from fastembed import TextEmbedding
+from langchain_core.embeddings import Embeddings
 from pathlib import Path
 from langchain_core.documents import Document
 from app.database.database import SessionLocal
 from app.database.models import Article
+from functools import lru_cache
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -12,13 +14,24 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 CHROMA_PATH = BASE_DIR / "data" / "chroma_db"
 
 
-# NEW: Load embedding model only when required
+# Lightweight embedding model
+class FastEmbedWrapper(Embeddings):
+
+    def __init__(self):
+        self.model = TextEmbedding(
+            model_name="BAAI/bge-small-en-v1.5"
+        )
+
+    def embed_documents(self, texts):
+        return [embedding.tolist() for embedding in self.model.embed(texts)]
+
+    def embed_query(self, text):
+        return next(self.model.query_embed(text)).tolist()
+
+
+@lru_cache(maxsize=1)
 def get_embeddings():
-    return HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-    )
-
-
+    return FastEmbedWrapper()
 def create_vector_store():
     db = SessionLocal()
 
@@ -47,19 +60,17 @@ def create_vector_store():
             )
 
             docs.append(doc)
-
             ids.append(str(article.id))
 
         vector_store = Chroma.from_documents(
             documents=docs,
-            embedding=get_embeddings(),  # CHANGED
+            embedding=get_embeddings(),
             ids=ids,
             collection_name="news_articles",
             persist_directory=str(CHROMA_PATH)
         )
 
         print("Articles stored in Chromadb:", len(docs))
-
         return vector_store
 
     finally:
@@ -69,7 +80,7 @@ def create_vector_store():
 def load_vector_store():
     vector_store = Chroma(
         collection_name="news_articles",
-        embedding_function=get_embeddings(),  # CHANGED
+        embedding_function=get_embeddings(),
         persist_directory=str(CHROMA_PATH)
     )
 
@@ -98,7 +109,8 @@ def update_vector_store():
             content = f"""
             Title:{article.title},
             Description: {article.description or ""},
-            Summary:{article.summary or ""}"""
+            Summary:{article.summary or ""}
+"""
 
             doc = Document(
                 page_content=content,
