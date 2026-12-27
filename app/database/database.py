@@ -12,13 +12,20 @@ database_url = URL.create(
     username = os.getenv("DB_USER"),
     password = os.getenv("DB_PASSWORD"),
     host = os.getenv("DB_HOST"),
-    port = int(os.getenv("DB_POST","3306")),
+    port = int(os.getenv("DB_PORT","3306")),
     database = os.getenv("DB_NAME")
 )
 
 engine = create_engine(
     database_url,
-    echo = False
+    echo=False,
+    connect_args={
+        "ssl": {
+            "ca": str(BASE_DIR / "isrgrootx1.pem"
+            )
+        }
+    },
+    pool_recycle=300
 )
 SessionLocal = sessionmaker(
     bind=engine,

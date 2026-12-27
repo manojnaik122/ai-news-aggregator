@@ -1,7 +1,6 @@
-from database import engine,Base
+from app.database.database import engine, Base
+from app.database.models import Article
 
-from models import Article
-
-Base.metadata.create_all(bind = engine)
+Base.metadata.create_all(bind=engine)
 
 print("Database tables created successfully!")
